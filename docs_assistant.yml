@@ -1,0 +1,26 @@
+# Docs Assistant settings. The guided setup fills these in; you can also edit them by hand.
+
+docs_folder: demo-docs        # where the docs live
+docs_url_prefix: /docs/       # the start of the docs' web addresses, e.g. /docs/product-analytics/stickiness
+templates_folder: templates   # templates for new pages
+style_guide: templates/style-guide/template_style-guide.md
+redirects_file: demo-docs/redirects.yml   # old addresses of removed or moved pages, and where they point now
+
+only_run_for_owner: true      # GitHub issues from anyone else get the reply in step 1
+
+checks:
+  style:
+    run: true
+    command: vale --output=line {files}   # needs Vale installed
+  links:
+    run: true
+    command: .venv/bin/python tools/check_links.py {files}
+  doc_tests:
+    run: true
+    command: doc-detective --config .doc-detective.json --input {files_with_commas}   # needs Doc Detective installed
+  reader_walkthrough:
+    run: true
+    skill: skills/docs-reader-walkthrough/SKILL.md
+  quality_review:
+    run: true
+    points: [accuracy, completeness, reader guidance, placement, following the repo's conventions]
