@@ -12,9 +12,9 @@ In progress.
 
 - **The request.** A GitHub issue, or the text typed for a manual run.
 - **AI tool.** Set up for Claude: Claude Code on your computer, or Anthropic's Claude Code GitHub Action. The steps are plain instructions and scripts, so another AI coding tool that can read this file and run the scripts can follow them too. It has only been tested with Claude.
-- **The docs.** A copy of PostHog's docs in `demo-docs/`, taken from the `/contents/` folder of `PostHog/posthog.com`. That folder is under the MIT license, so PostHog's copyright notice comes with the copy.
+- **The docs.** A copy of PostHog's product analytics docs in `demo-docs/`, taken from the `contents/docs/product-analytics/` folder of `PostHog/posthog.com`. PostHog's docs are under the MIT license, so PostHog's copyright notice comes with the copy.
 - **Templates.** The Good Docs Project templates (MIT No Attribution license) in `templates/`, used to shape new pages.
-- **Style guide.** The Good Docs Project style guide template.
+- **Style guide.** The Good Docs Project style guide template, in `templates/style-guide/`.
 - **Keys.** On your computer: your AI tool's sign-in, plus your GitHub CLI sign-in, or a GitHub token in `.env`. In GitHub Actions: your AI tool's GitHub Action, with its key or token saved as a repository secret. For Claude, that's the Claude GitHub App, plus one of these: a token from a paid Claude plan (made with `claude setup-token`) as `CLAUDE_CODE_OAUTH_TOKEN`, or an Anthropic API key as `ANTHROPIC_API_KEY`.
 
 ## Who it runs for
@@ -62,7 +62,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
    - `tools/run_vale.py`: style, with the Google developer docs rule set. Optional, needs Vale installed on your computer.
    - `tools/check_links.py`: links and navigation still work, and redirects are in place.
    - `tools/run_doc_detective.py`: steps that need no account. Pages and links load, and public addresses answer. Optional, needs Doc Detective installed on your computer.
-   - Review it against the `api-friction-walkthrough` skill and DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
+   - Review it against the `docs-reader-walkthrough` skill in `skills/docs-reader-walkthrough/` and DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
 7. **Open the pull request.** Run `tools/open_pr.py`. If any check still fails after fixing, it opens a draft pull request and lists what still fails. The description gives what was decided for each page and why, the check results, and any follow-up issues.
 8. **Reply.** Run `tools/reply_to_source.py` to reply where the request came from with the pull request link: a comment on the issue, or in a copy set up for them, a Jira comment or a Slack thread reply. For a manual run, the pull request is the reply.
 
