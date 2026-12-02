@@ -39,6 +39,7 @@ This plan builds version 1 of the workflow in [`workflows/docs_assistant.md`](..
 
 - Open a test issue for each outcome, five in all, and run Docs Assistant on each one by asking Claude Code.
 - Check that each run decides correctly, drafts the change, runs the checks, opens a pull request (a draft pull request when a check still fails), and replies on the issue.
+- Test the fallback for draft pull requests: if GitHub refuses a draft pull request, `open_pr.py` opens a normal one with "Draft:" at the start of the title. This hasn't been tested yet.
 - Update the workflow file with anything learned, as this repo's instructions ask.
 
 **Done when:** each of the five outcomes has worked once from start to finish.
@@ -61,6 +62,7 @@ GitHub only runs a workflow for new issues, or shows the button to start a run b
   - which checks to use, and whether to install each optional one, use their own tool, or skip it
 
   Then it installs what they chose, finds and tries the command for any tool of their own, and saves the answers in `docs_assistant.yml`. For GitHub Actions, it writes the GitHub Actions file for their AI tool, and walks them through saving its key or token as a repository secret.
+- When someone turns on the `doc_tests` check, the guided setup tells them that Doc Detective sends anonymous usage data to its makers, and lets them turn that off.
 - Turn on GitHub's template setting for this repo, so copies can be made from it.
 - Test: make a copy from the template, go through the guided setup, and run Docs Assistant in the copy.
 

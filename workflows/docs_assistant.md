@@ -28,9 +28,11 @@ Both ways need:
 - an AI coding tool that can read files and run scripts, such as Claude Code, installed and signed in
 
 To run it on your computer, you also need:
-- Python 3
+- Python 3.9 or later
 - the GitHub CLI (`gh`) signed in to your GitHub account, or a GitHub token saved in `.env`
-- Any prerequisites for the optional checks you've chosen to include. For example, Doc Detective needs Node.js 24.
+- Any prerequisites for the optional checks you've chosen to include. For example, Doc Detective needs Node.js 24.22.1 or later, or 26.12.1 or later.
+
+It's set up for Mac. On Windows, you can use WSL (Windows' built-in Linux) or run it in GitHub Actions instead.
 
 To run it in GitHub Actions, you also need:
 - admin access to your copy
@@ -58,12 +60,13 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
    - A new page is one kind (tutorial, how-to guide, reference or explanation, or a kind like troubleshooting or release notes). It takes its shape from the matching template and goes where pages of that kind live.
    - An updated page stays the same kind. If it already mixed kinds before the change, run `tools/open_followup_issue.py` to open a new issue for it, and link that issue in the pull request.
    - A removed or moved page leaves a redirect.
-6. **Check the draft.** Run the checks listed in `docs_assistant.yml`. Fix what the checks find and run them again. By default, the settings file starts with these checks:
-   - `tools/run_vale.py`: style, with the Google developer docs rule set. Optional, needs Vale installed on your computer.
-   - `tools/check_links.py`: links and navigation still work, and redirects are in place.
-   - `tools/run_doc_detective.py`: steps that need no account. Pages and links load, and public addresses answer. Optional, needs Doc Detective installed on your computer.
-   - Review it against the `docs-reader-walkthrough` skill in `skills/docs-reader-walkthrough/` and DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
-7. **Open the pull request.** Run `tools/open_pr.py`. If any check still fails after fixing, it opens a draft pull request and lists what still fails. The description gives what was decided for each page and why, the check results, and any follow-up issues.
+6. **Check the draft.** Run `tools/run_checks.py` on the changed pages. It runs every check listed in `docs_assistant.yml` that's turned on and has a command, and lists the reviews to do. Fix what the checks find and run them again. Problems on lines the change didn't touch don't count against the draft. By default, the settings file starts with these checks:
+   - `style`: Vale, with the Google developer docs rule set. Optional, needs Vale installed on your computer.
+   - `links`: `tools/check_links.py`. Links between pages still work, and removed or moved pages have a redirect in the redirects file.
+   - `doc_tests`: Doc Detective, with the settings in `.doc-detective.json`, which limit it to checking that the web addresses in the changed pages load. Steps that need an account, such as clicking through an app, aren't tested. Optional, needs Doc Detective installed on your computer.
+   - `reader_walkthrough`: review the change with the `docs-reader-walkthrough` skill in `skills/docs-reader-walkthrough/`.
+   - `quality_review`: review it against DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
+7. **Open the pull request.** Run `tools/open_pr.py`. If any check still fails after fixing, it opens a draft pull request and lists what still fails. The description gives what was decided for each page and why, the check results, any follow-up issues, and, as a note, problems the checks found that were already in the pages before this change.
 8. **Reply.** Run `tools/reply_to_source.py` to reply where the request came from with the pull request link: a comment on the issue, or in a copy set up for them, a Jira comment or a Slack thread reply. For a manual run, the pull request is the reply.
 
 ## Outputs
@@ -80,16 +83,15 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 
 ## Tools this needs
 
-None of these are built yet.
-
 | Tool | What it does |
 |------|--------------|
 | `check_requester.py` | Checks who opened the issue, and posts the reply if it doesn't run for them |
 | `fetch_request.py` | Reads the request and saves it as one request |
 | `find_pages.py` | Finds every page that mentions the request's subject |
 | `open_followup_issue.py` | Opens an issue for a page that already mixes kinds |
-| `run_vale.py` | Runs Vale with the Google rule set |
+| `run_checks.py` | Runs the checks turned on in `docs_assistant.yml`, and separates new problems from ones already there |
 | `check_links.py` | Checks links, navigation and redirects |
-| `run_doc_detective.py` | Runs Doc Detective on steps that need no account |
 | `open_pr.py` | Creates a branch, commits and opens the pull request |
 | `reply_to_source.py` | Replies where the request came from with the pull request link |
+| `github_access.py` | Shared by the other tools: reaches GitHub through the GitHub CLI, or a GitHub token in `.env` |
+| `settings.py` | Shared by the other tools: reads `docs_assistant.yml` |
