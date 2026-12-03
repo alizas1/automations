@@ -2,3 +2,4 @@ autocapture
 Autocapture
 pageviews?
 PostHog
+Mintlify
