@@ -1,0 +1,102 @@
+# Runs Docs Assistant in GitHub Actions: on a new issue, or by hand from the Actions tab.
+# Claude follows workflows/docs_assistant.md, the same steps as on a computer.
+
+name: Docs Assistant
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "The docs change you want"
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  check:
+    # Step 1: only GitHub issues are checked. Anyone else gets the reply, and the run stops here.
+    runs-on: ubuntu-latest
+    outputs:
+      runs: ${{ steps.requester.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - id: requester
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "issues" ]; then
+            echo "runs=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          result=$(python tools/check_requester.py --issue ${{ github.event.issue.number }})
+          echo "$result"
+          echo "runs=$(echo "$result" | python -c 'import json,sys; print(str(json.load(sys.stdin)["runs"]).lower())')" >> "$GITHUB_OUTPUT"
+
+  docs-assistant:
+    needs: check
+    if: needs.check.outputs.runs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up the repo's Python folder
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Install Vale
+        if: ${{ hashFiles('.vale.ini') != '' }}
+        run: |
+          curl -sSL https://github.com/vale-cli/vale/releases/download/v3.29.0/vale_3.29.0_Linux_64-bit.tar.gz | tar -xz -C /usr/local/bin vale
+          vale sync
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Doc Detective
+        if: ${{ hashFiles('.doc-detective.json') != '' }}
+        run: npm install -g doc-detective
+
+      - name: Describe the request
+        id: request
+        env:
+          REQUEST_TEXT: ${{ github.event.inputs.request }}
+        run: |
+          if [ "${{ github.event_name }}" = "issues" ]; then
+            echo "how=--issue ${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+            echo "what=GitHub issue #${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$REQUEST_TEXT" > .tmp-request.txt
+            echo "how=--text \"\$(cat .tmp-request.txt)\"" >> "$GITHUB_OUTPUT"
+            echo "what=the manual run request saved in .tmp-request.txt" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            You are Docs Assistant. Follow workflows/docs_assistant.md step by step for ${{ steps.request.outputs.what }}.
+            Step 1 is already done: this request may run. Start at step 2 with:
+            .venv/bin/python tools/fetch_request.py ${{ steps.request.outputs.how }}
+            Run every tool with .venv/bin/python. Nobody can answer questions during this run.
+          claude_args: |
+            --allowedTools "Bash,Read,Edit,Write,Glob,Grep"
