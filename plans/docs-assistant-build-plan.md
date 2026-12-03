@@ -39,7 +39,7 @@ This plan builds version 1 of the workflow in [`workflows/docs_assistant.md`](..
 
 - Open a test issue for each outcome, five in all, and run Docs Assistant on each one by asking Claude Code.
 - Check that each run decides correctly, drafts the change, runs the checks, opens a pull request (a draft pull request when a check still fails), and replies on the issue.
-- Test the fallback for draft pull requests: if GitHub refuses a draft pull request, `open_pr.py` opens a normal one with "Draft:" at the start of the title. This hasn't been tested yet.
+- Test the fallback for draft pull requests: if GitHub refuses a draft pull request, `open_pr.py` opens a normal one with "Draft:" at the start of the title. This hasn't been tested yet. In run 6, GitHub allowed a real draft pull request in this private repo, so the fallback never ran. It stays untested.
 - Update the workflow file with anything learned, as this repo's instructions ask.
 
 **Done when:** each of the five outcomes has worked once from start to finish.

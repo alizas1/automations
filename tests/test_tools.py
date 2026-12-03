@@ -80,6 +80,18 @@ class Pages(unittest.TestCase):
         self.assertIn("has no redirect", problems[0])
         self.assertIn("removed or moved", problems[1])
 
+    def test_links_to_rest_of_site_checked_live(self):
+        settings = dict(self.settings, published_site_url="https://example.org")
+        fake = {"https://example.org/docs/elsewhere/x": 404}
+        problems = check_links.check(["docs/area/one.mdx"], settings, fetch=lambda url: fake.get(url, 200))
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(any("returns 404" in p for p in problems))
+
+    def test_unreachable_site_is_not_a_failure(self):
+        settings = dict(self.settings, published_site_url="https://example.org")
+        problems = check_links.check(["docs/area/one.mdx"], settings, fetch=lambda url: None)
+        self.assertEqual(len(problems), 1)
+
     def test_redirect_covers_removed_page(self):
         (self.docs / "area" / "two.md").unlink()
         (self.root / "redirects.yml").write_text("- from: /docs/area/two\n  to: /docs/area/one\n")
