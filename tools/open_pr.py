@@ -1,6 +1,8 @@
 """Step 7: put the drafted changes on a new branch and open a pull request.
 
-Opens a draft pull request when --draft is given (a check still fails after
+If close_issues_automatically is on and the request was a GitHub issue, the
+description ends with "Closes #N", so GitHub closes the issue when the pull
+request is merged. Opens a draft pull request when --draft is given (a check still fails after
 fixing). Switches back to the branch it started on afterward.
 
 Usage: open_pr.py --title "..." --body-file PATH [--draft] PATH [PATH ...]
@@ -15,7 +17,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import json
+
 import github_access
+import settings as settings_file
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BOT_NAME = "github-actions[bot]"
@@ -58,10 +63,19 @@ def main(argv=None):
 
     git("checkout", "-b", branch)
     try:
-        git("add", "-A", "--", *args.paths)
+        for path in args.paths:
+            if (REPO_ROOT / path).exists():
+                git("add", "-A", "--", path)
+            else:  # a removed page, whether or not git already knows it's gone
+                git("rm", "--cached", "--ignore-unmatch", "-q", "--", path)
         git(*identity_args(), "commit", "-m", args.title)
         git("push", "-u", "origin", branch)
         body = Path(args.body_file).read_text()
+        request_file = REPO_ROOT / ".tmp" / "request.json"
+        if request_file.exists() and settings_file.load()["close_issues_automatically"]:
+            request = json.loads(request_file.read_text())
+            if request.get("source") == "github_issue":
+                body += f"\n\nCloses #{request['number']}\n"
         try:
             pull = github_access.create_pull_request(
                 head=branch, base=base, title=args.title, body=body, draft=args.draft,
@@ -77,6 +91,10 @@ def main(argv=None):
             )
     finally:
         git("checkout", start)
+
+    # The pull request is open and its branch is on GitHub, so the local copy isn't needed.
+    # If anything failed above, the branch is kept so no drafted change is lost.
+    subprocess.run(["git", "branch", "-D", branch], cwd=REPO_ROOT, capture_output=True)
 
     print(pull["html_url"])
     return 0

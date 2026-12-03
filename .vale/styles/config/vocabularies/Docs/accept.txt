@@ -1,0 +1,4 @@
+autocapture
+Autocapture
+pageviews?
+PostHog

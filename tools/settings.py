@@ -13,6 +13,8 @@ def load(path=SETTINGS_FILE):
         settings = yaml.safe_load(f) or {}
     settings.setdefault("docs_folder", "docs")
     settings.setdefault("only_run_for_owner", True)
+    settings.setdefault("close_issues_automatically", True)
+    settings.setdefault("noticed_problems", "open_issues")
     settings.setdefault("checks", {})
     return settings
 

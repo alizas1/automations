@@ -7,6 +7,8 @@ style_guide: templates/style-guide/template_style-guide.md
 redirects_file: demo-docs/redirects.yml   # old addresses of removed or moved pages, and where they point now
 
 only_run_for_owner: true      # GitHub issues from anyone else get the reply in step 1
+close_issues_automatically: true   # close the issue when its pull request is merged, or right after the reply if there's no pull request
+noticed_problems: open_issues      # problems noticed outside the request: open_issues, mention, fix or ignore
 
 checks:
   style:
@@ -14,7 +16,7 @@ checks:
     command: vale --output=line {files}   # needs Vale installed
   links:
     run: true
-    command: .venv/bin/python tools/check_links.py {files}
+    command: .venv/bin/python tools/check_links.py {files} {removed_files}
   doc_tests:
     run: true
     command: doc-detective --config .doc-detective.json --input {files_with_commas}   # needs Doc Detective installed

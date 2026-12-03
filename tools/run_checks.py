@@ -1,7 +1,9 @@
 """Step 6: run every check in docs_assistant.yml that has a command and is turned on.
 
 Replaces {files} in each command with the changed pages, separated by spaces,
-and {files_with_commas} with the same list separated by commas. When a check reports
+and {files_with_commas} with the same list separated by commas. Pages that were
+removed only go to {removed_files}, which the link check uses to find links
+still pointing at them. When a check reports
 problems as  path:line:...  only problems on lines this change touched are
 kept, so problems that were already there don't count against the draft.
 Problems on lines the change didn't touch are returned as already_there, for a
@@ -28,6 +30,8 @@ LOCATED = re.compile(r"^(?P<path>[^:\s]+):(?P<line>\d+):")
 def changed_lines(path):
     """Line numbers this change added or edited in a file, compared with the last commit.
     None means the whole file is new or the comparison isn't possible."""
+    if not (REPO_ROOT / path).exists():
+        return None  # a removed page: every problem about it counts
     tracked = subprocess.run(["git", "ls-files", "--error-unmatch", path], cwd=REPO_ROOT, capture_output=True)
     if tracked.returncode != 0:
         return None
@@ -106,17 +110,32 @@ def doc_detective_problems(paths):
 
 def run(paths, settings):
     cache, results, reviews, passed = {}, {}, [], True
-    files = " ".join(shlex.quote(p) for p in paths)
-    files_with_commas = shlex.quote(",".join(paths))
+    existing = [p for p in paths if (REPO_ROOT / p).exists()]
+    removed = [p for p in paths if not (REPO_ROOT / p).exists()]
+    files = " ".join(shlex.quote(p) for p in existing)
+    files_with_commas = shlex.quote(",".join(existing))
+    removed_files = " ".join(shlex.quote(p) for p in removed)
     for name, check in settings["checks"].items():
         if not check.get("run", True):
             continue
         if "command" not in check:
             reviews.append(name)
             continue
-        command = check["command"].replace("{files_with_commas}", files_with_commas).replace("{files}", files)
+        if not existing and "{removed_files}" not in check["command"]:
+            results[name] = {"passed": True, "output": "No changed pages to check.", "already_there": ""}
+            continue
+        command = (
+            check["command"]
+            .replace("{files_with_commas}", files_with_commas)
+            .replace("{removed_files}", removed_files)
+            .replace("{files}", files)
+        )
         done = subprocess.run(command, shell=True, cwd=REPO_ROOT, capture_output=True, text=True)
         output = (done.stdout + done.stderr).strip()
+        if "doc-detective" in command and ("No tests ran" in output or "No tests found" in output):
+            # Nothing to test, such as a page with no web addresses: that's a pass.
+            results[name] = {"passed": True, "output": "No web addresses to check.", "already_there": ""}
+            continue
         if "doc-detective" in command and done.returncode != 0:
             located_failures = doc_detective_problems(paths)
             if located_failures is not None:

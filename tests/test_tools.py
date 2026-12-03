@@ -76,8 +76,9 @@ class Pages(unittest.TestCase):
     def test_removed_page_still_linked(self):
         (self.docs / "area" / "two.md").unlink()
         problems = check_links.check(["docs/area/two.md"], self.settings)
-        self.assertEqual(len(problems), 1)
-        self.assertIn("removed or moved", problems[0])
+        self.assertEqual(len(problems), 2)
+        self.assertIn("has no redirect", problems[0])
+        self.assertIn("removed or moved", problems[1])
 
     def test_redirect_covers_removed_page(self):
         (self.docs / "area" / "two.md").unlink()
