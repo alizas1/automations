@@ -1,7 +1,9 @@
 """Step 6 check: links and navigation still work, and redirects are in place.
 
 For each changed page that exists, checks that every link to another page in
-the docs folder points to a page that exists (or has a redirect). For each page
+the docs folder points to a page that exists (or has a redirect). Links to
+other parts of the site, such as /tutorials/..., are checked against the live
+site at published_site_url, if it's set. For each page
 that was removed or moved, checks that no page still links to it without a
 redirect. Links to web addresses are left to the doc_tests check.
 
@@ -11,6 +13,9 @@ Prints one problem per line as  path:line: message  and exits 1 if any.
 
 import re
 import sys
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -53,6 +58,26 @@ def page_for(target, docs, prefix):
     return candidates[0]
 
 
+def live_status(url):
+    """The HTTP status for a page on the live site, or None if it couldn't be reached."""
+    request = urllib.request.Request(url, headers={"User-Agent": "docs-assistant-link-check"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None
+
+
+def check_live(targets, site, fetch=live_status):
+    """Check site links against the live site. Returns {target: status or None}."""
+    unique = sorted({t.split("#", 1)[0] for t in targets})
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = pool.map(lambda t: fetch(site.rstrip("/") + t), unique)
+    return dict(zip(unique, statuses))
+
+
 def address_for(page, docs, prefix):
     rel = page.relative_to(docs).with_suffix("")
     if rel.name == "index":
@@ -66,8 +91,10 @@ def links_in(page):
             yield number, match.group(1) or match.group(2)
 
 
-def check(paths, settings):
+def check(paths, settings, fetch=live_status):
     docs = settings_file.docs_folder(settings).resolve()
+    site = settings.get("published_site_url") or ""
+    outside = []  # (page, line, target) for links to other parts of the site
     prefix = url_prefix(settings)
     redirects = load_redirects(settings)
     problems = []
@@ -82,7 +109,11 @@ def check(paths, settings):
                 if not target.startswith("/"):
                     continue
                 linked = page_for(target, docs, prefix)
-                if linked is None or linked.exists():
+                if linked is None:
+                    if site and not target.startswith("//"):
+                        outside.append((rel, number, target))
+                    continue
+                if linked.exists():
                     continue
                 if target.split("#")[0].rstrip("/") in redirects:
                     continue
@@ -101,6 +132,17 @@ def check(paths, settings):
                             f"{other.relative_to(REPO_ROOT)}:{number}: links to {address}, "
                             f"which was removed or moved and has no redirect"
                         )
+    if outside:
+        statuses = check_live([t for _, _, t in outside], site, fetch)
+        unreachable = False
+        for rel, number, target in outside:
+            status = statuses[target.split("#", 1)[0]]
+            if status is None:
+                unreachable = True
+            elif status >= 400:
+                problems.append(f"{rel}:{number}: links to {target}, which returns {status} on {site}")
+        if unreachable:
+            print(f"Note: couldn't reach {site} for some links, so they weren't checked.")
     return problems
 
 

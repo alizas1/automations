@@ -49,3 +49,12 @@ So far, every run is on a computer: Claude Code follows `workflows/docs_assistan
 - **Expected:** not a docs issue
 - **What happened:** Docs Assistant decided the request needs a change to PostHog itself. It also found that the troubleshooting page already has tips for speeding up insights, which apply to retention. It replied with both, opened no pull request, and closed the issue, because `close_issues_automatically` is on.
 - **Result:** as expected, with a second outcome in the same request: nothing to change in the docs, because the workarounds are already there.
+
+## Run 6: a check that still fails after fixing
+
+- **Date:** 2026-12-03
+- **Issue:** [#13 Link the retention page to the new retention tutorial](https://github.com/alizas1/automations/issues/13)
+- **Expected:** update a page, with a draft pull request because the tutorial isn't published yet
+- **What happened:** the first try showed that neither check looked at links to other parts of PostHog's site, such as `/tutorials/...`. Docs Assistant would have added the link and passed. A new setting, `published_site_url`, now has the link check test those links against the live site. Docs Assistant then added a "Further reading" section to the retention page, following the funnels page. The link check failed with a 404 on the unpublished tutorial. The only fix would have been dropping the requested link, so it opened [draft pull request #14](https://github.com/alizas1/automations/pull/14) and replied on the issue.
+- **Result:** as expected. A person then marked the pull request ready and merged it, as a team would for a page going live soon. That closed the issue.
+- **Learned:** links to the rest of the site weren't being checked at all. That's fixed. GitHub allowed a real draft pull request in this private repo, so the fallback for accounts that don't allow one never ran. It's still untested.
