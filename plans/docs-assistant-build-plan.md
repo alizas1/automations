@@ -71,7 +71,7 @@ GitHub only runs a workflow for new issues, or shows the button to start a run b
 ## Part 6. The README and the setup guide
 
 - The README explains what Docs Assistant does, how to start it and what it sends back. It includes the "Why" from the plan and a flow diagram.
-- The setup guide covers copying it, both ways of running, the checks, turning off the check on who opened an issue, and the setup instructions for a schedule, merged pull requests, Jira tickets and Slack requests. These aren't tested, and the guide says so.
+- The setup guide covers copying it, both ways of running, the checks, turning off the check on who opened an issue, and the setup instructions for a schedule, merged pull requests, Jira tickets and Slack requests. These aren't tested, and the guide says so. For GitHub Actions, the setup guide says to turn on "Allow GitHub Actions to create and approve pull requests" in the repo's Actions settings.
 - All wording is shown for approval before it's committed.
 
 **Done when:** both are approved and merged.
