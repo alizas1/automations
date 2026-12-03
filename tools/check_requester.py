@@ -14,8 +14,8 @@ import sys
 import github_access
 import settings as settings_file
 
-# Where the reply points people. Update once the setup guide exists.
-SETUP_GUIDE = "https://github.com/{repo}#readme"
+# Where the reply points people: the setup guide.
+SETUP_GUIDE = "https://github.com/{repo}/blob/main/SETUP.md"
 
 REPLY = (
     "Thanks for trying Docs Assistant! To see it run, copy it into your own repo "
