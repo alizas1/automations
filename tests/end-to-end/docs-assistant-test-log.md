@@ -76,3 +76,12 @@ Runs 1 to 6 are on a computer: Claude Code follows `workflows/docs_assistant.md`
 - **What happened:** Docs Assistant changed the link, checked that no other page used the old address, and opened [pull request #20](https://github.com/alizas1/automations/pull/20). All checks passed.
 - **Result:** as expected. The pull request was merged.
 - **Learned:** it skipped the two reviews because the change was small, and mentioned other old addresses instead of opening issues for them. The workflow now says to run both reviews on every change, and that something outdated that still works gets a mention, not an issue.
+
+## Run 9: the guided setup in a fresh copy
+
+- **Date:** 2026-12-03
+- **What was tested:** a private copy made from the template. A separate Claude session, given only the copy and the instruction to follow `workflows/docs_assistant_setup.md`, ran the setup. Another session answered as a new user: a technical writer trying it out on a Mac, with Claude Code and a paid Claude plan.
+- **What happened:** steps 1 to 7 and 9 to 11 ran, and the GitHub Actions setup was put off. The settings were saved correctly, and the first check passed on the stickiness page. Before that check, the session stopped to ask about Doc Detective updating itself, which would have changed the version installed on the computer.
+- **Not tested:** the GitHub Actions setup, and the setup with a real person answering.
+- **Learned, all fixed:** the instructions for the Claude GitHub App would have removed it from other repos. The setup promised nothing would change until the end, but some choices take effect right away. DoGBench wasn't explained. The default style guide was a template with blanks. Doc Detective updated itself before each run. There was no way to put off GitHub Actions. Copies included the build plan and test log.
+- **Afterward:** the test copy was deleted.

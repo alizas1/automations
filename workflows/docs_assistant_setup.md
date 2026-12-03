@@ -10,14 +10,14 @@ Set up Docs Assistant with the person, one question at a time: either in a copy 
 - When something is the person's choice, offer the options and wait. Don't choose for them.
 - Never ask for a key, token or password in the chat. When one is needed, tell them the command to run or the page to open, and have them type or paste the value there themselves.
 - Skip any step that doesn't apply to how they'll run it (step 2).
-- Keep a list of their answers as you go. Nothing is written to `docs_assistant.yml` until step 9, so stopping partway leaves it unchanged.
+- Keep a list of their answers as you go. Answers are saved to `docs_assistant.yml` only at step 9. Some choices take effect as they're made, such as installing a tool, downloading Vale's rules, turning off Doc Detective's usage data and creating the repo's Python folder. Say so before doing each one.
 
 ## Steps
 
 ### 1. Trying it out, or using it on their docs
 
 Ask which they want:
-- **Trying it out.** They work in their own copy of this repo, made from the template. They can keep the demo docs or bring in a few pages of their own.
+- **Trying it out.** They work in their own copy of this repo, made from the template. They can keep the demo docs or bring in a few pages of their own. Their copy also includes files about how Docs Assistant itself was built: the build plan in `plans/`, the test log in `tests/end-to-end/`, and `CLAUDE.md`, the instructions for AI tools working in this repo. Ask whether to remove them from their copy.
 - **Using it on their docs.** Set it up in the repo where their docs already are. Copy these into that repo, asking before replacing any file that already exists there:
   - `tools/`, `requirements.txt` and `docs_assistant.yml`
   - `workflows/docs_assistant.md`
@@ -44,7 +44,7 @@ On a computer, Docs Assistant's tools are written for Mac. On Windows, suggest W
 
 Ask, one at a time:
 1. **Where the docs are.** The folder that holds the docs pages (`docs_folder`). If they're trying it out with their own pages, help them copy those in, then ask whether to remove the demo docs in `demo-docs/`.
-2. **One published page.** Ask for the web address of any published docs page, and which file it is. For example, `https://example.com/docs/guides/setup` is the file `guides/setup.md` in the docs folder. From that, work out:
+2. **One published page.** Ask for the web address of any published docs page, and which file it is. For example, `https://example.com/docs/guides/setup` is the file `guides/setup.md` in the docs folder. If they're keeping the demo docs, show the example from them instead: `demo-docs/product-analytics/stickiness.mdx` is published at `https://posthog.com/docs/product-analytics/stickiness`. Ask them to confirm the settings that come from it. From that, work out:
    - `published_site_url`: the site, here `https://example.com`. Links to other parts of the site are checked there.
    - `docs_url_prefix`: where the docs start on that site, here `/docs/`. The link check uses it to match links to pages.
 
@@ -54,7 +54,7 @@ Ask, one at a time:
 ### 4. How it writes
 
 1. **Templates for new pages** (`templates_folder`). Whether to keep The Good Docs Project's templates in `templates/`, or point to their own.
-2. **Style guide** (`style_guide`). Whether to keep The Good Docs Project's style guide template, or point to their own.
+2. **Style guide** (`style_guide`). By default, Google's developer documentation style guide, which Vale's style check also uses. Ask whether to keep it or use their own. If they want their own, ask whether they already have one or will write it from scratch. If they have one, point `style_guide` to it. If they're writing from scratch, The Good Docs Project's style guide template in `templates/style-guide/` is a starting point.
 
 ### 5. The checks
 
@@ -65,6 +65,8 @@ Go through the checks in `docs_assistant.yml` one at a time.
   - Vale: `brew install vale`, then `vale sync`
   - Doc Detective: needs Node.js 24.22.1 or later, or 26.12.1 or later. Install with `npm install -g doc-detective`, then `doc-detective install all --yes` for the browsers it uses.
 
+    Docs Assistant's runs don't let Doc Detective update itself, so it stays on the installed version. To update it, run `npm install -g doc-detective`, then run the checks on one page to confirm Doc Detective still checks only web addresses.
+
   In GitHub Actions, there's nothing to install. The GitHub Actions file sets both up on each run.
 - **use their own tool instead.** Ask which tool. Find the command that runs it on a list of files. Try it once on one page. Set the check's `command`, using `{files}` for the pages (separated by spaces), or `{files_with_commas}` if the tool wants them separated by commas. If the tool doesn't report each problem as `path:line:`, warn them: problems already in a page can't be told apart from new ones, so they'll count against every change. For GitHub Actions, add a step to `.github/workflows/docs-assistant.yml` that installs the tool, before the step that runs Claude.
 - **skip it.** Set `run: false`.
@@ -72,6 +74,8 @@ Go through the checks in `docs_assistant.yml` one at a time.
 For Doc Detective, also explain: each time it runs, it sends anonymous information about the run, such as which version ran and how long it took, to the people who make it. Ask whether to keep that on. To turn it off, set `"send": false` under `"telemetry"` in `.doc-detective.json`.
 
 **Links (`links`), reader walkthrough (`reader_walkthrough`) and quality review (`quality_review`).** These need nothing installed. Ask whether to keep each one. To turn one off, set `run: false`.
+
+The quality review scores each change on the five points DoGBench uses: accuracy, completeness, reader guidance, placement and following the repo's conventions. DoGBench is a research benchmark that tests whether AI agents can write docs changes that experienced technical writers would accept ([paper](https://arxiv.org/html/2609.39909)).
 
 ### 6. How it behaves
 
@@ -94,10 +98,10 @@ Only if they'll run it on their computer.
 
 ### 8. Setting up GitHub Actions
 
-Only if they'll run it in GitHub Actions.
+Only if they'll run it in GitHub Actions. If they'd rather set it up later, list what's left (installing the Claude GitHub App, saving a token or key, and letting GitHub Actions open pull requests), then go on to step 9.
 
 1. **Their AI tool.** Ask which AI tool they use. For Claude, `.github/workflows/docs-assistant.yml` is ready. For another tool that has its own GitHub Action, write a version of that file for their tool, following its docs, and tell them it has only been tested with Claude.
-2. **The Claude GitHub App.** Walk them through installing it at https://github.com/apps/claude, choosing only their copy of the repo.
+2. **The Claude GitHub App.** Walk them through installing it at https://github.com/apps/claude, giving it access to their repo. If the app is already installed on other repos, they add this repo to the ones already selected, so the others keep it.
 3. **A token or key.** Ask which they'll use:
    - **A token from a paid Claude plan.** In their own Terminal, they run `claude setup-token`, sign in, and copy the token it prints.
    - **An Anthropic API key,** from the Anthropic Console.

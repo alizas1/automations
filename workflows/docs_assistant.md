@@ -14,7 +14,7 @@ In progress.
 - **AI tool.** Set up for Claude: Claude Code on your computer, or Anthropic's Claude Code GitHub Action. The steps are plain instructions and scripts, so another AI coding tool that can read this file and run the scripts can follow them too. It has only been tested with Claude.
 - **The docs.** A copy of PostHog's product analytics docs in `demo-docs/`, taken from the `contents/docs/product-analytics/` folder of `PostHog/posthog.com`. PostHog's docs are under the MIT license, so PostHog's copyright notice comes with the copy.
 - **Templates.** The Good Docs Project templates (MIT No Attribution license) in `templates/`, used to shape new pages.
-- **Style guide.** The Good Docs Project style guide template, in `templates/style-guide/`.
+- **Style guide.** Google's developer documentation style guide, at https://developers.google.com/style. Vale checks against its rules too.
 - **Keys.** On your computer: your AI tool's sign-in, plus your GitHub CLI sign-in, or a GitHub token in `.env`. In GitHub Actions: your AI tool's GitHub Action, with its key or token saved as a repository secret. For Claude, that's the Claude GitHub App, plus one of these: a token from a paid Claude plan (made with `claude setup-token`) as `CLAUDE_CODE_OAUTH_TOKEN`, or an Anthropic API key as `ANTHROPIC_API_KEY`.
 
 ## Who it runs for
@@ -66,7 +66,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
    - `links`: `tools/check_links.py`. Links between pages still work, and removed or moved pages have a redirect in the redirects file.
    - `doc_tests`: Doc Detective, with the settings in `.doc-detective.json`, which limit it to checking that the web addresses in the changed pages load. Steps that need an account, such as clicking through an app, aren't tested. Optional, needs Doc Detective installed on your computer.
    - `reader_walkthrough`: review the change with the `docs-reader-walkthrough` skill in `skills/docs-reader-walkthrough/`.
-   - `quality_review`: review it against DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
+   - `quality_review`: review it against DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions. DoGBench is a research benchmark from Promptless and Doc Detective that tests whether AI agents can write docs changes that experienced technical writers would accept ([paper](https://arxiv.org/html/2609.39909), [site](https://dogbench.ai)). These five points are what its rubrics score.
 
    Run both reviews in full on every change, however small, and put their results in the pull request.
 7. **Open the pull request.** Run `tools/open_pr.py`. If any check still fails after fixing, it opens a draft pull request and lists what still fails. The description gives what was decided for each page and why, the check results, any follow-up issues, and, as a note, problems the checks found that were already in the pages before this change.
@@ -77,7 +77,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 - A pull request with the docs changes and the reasoning behind them, as a draft pull request if any check still fails
 - A reply where the request came from
 - Follow-up issues for pages that already mixed kinds
-- The run log in GitHub Actions, public, with keys hidden (GitHub Actions runs only)
+- For runs in GitHub Actions, a log of each step, with keys hidden. Anyone who can see the repo can see the log, so if the repo is public, so is the log.
 
 ## Edge cases
 
