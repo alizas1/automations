@@ -3,4 +3,5 @@
 #
 # - from: /docs/product-analytics/old-page
 #   to: /docs/product-analytics/new-page
-[]
+- from: /docs/product-analytics/color-themes
+  to: /docs/product-analytics/trends/charts
