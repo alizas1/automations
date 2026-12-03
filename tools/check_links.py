@@ -91,6 +91,7 @@ def check(paths, settings):
             address = address_for(page, docs, prefix)
             if address in redirects:
                 continue
+            problems.append(f"{rel}:1: was removed or moved, but has no redirect from {address}")
             for other in docs.rglob("*"):
                 if other.suffix not in PAGE_SUFFIXES or not other.is_file():
                     continue

@@ -51,15 +51,16 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 2. **Turn the trigger into one request.** Run `tools/fetch_request.py`. It saves `.tmp/request.json`: what changed or what was asked, plus links to the source.
 3. **Find every affected page.** Run `tools/find_pages.py` to list the pages that mention the request's subject. Read each one in full. Don't stop at the first match.
 4. **Decide what each page needs.** One request can need more than one of these:
-   - Nothing to change. Say why, reply, and stop.
+   - Nothing to change. Say why, reply with `tools/reply_to_source.py --no-pull-request`, and stop.
    - Update one or more existing pages.
    - Write one or more new pages.
    - Remove or retire one or more pages, for example when a feature goes away.
-   - Not a docs issue: the product or API itself needs to change. Say so in the reply.
+   - Not a docs issue: the product or API itself needs to change. Say so in the reply. If nothing else needs a pull request, reply with `tools/reply_to_source.py --no-pull-request`.
 5. **Draft the changes.**
    - A new page is one kind (tutorial, how-to guide, reference or explanation, or a kind like troubleshooting or release notes). It takes its shape from the matching template and goes where pages of that kind live.
    - An updated page stays the same kind. If it already mixed kinds before the change, run `tools/open_followup_issue.py` to open a new issue for it, and link that issue in the pull request.
    - A removed or moved page leaves a redirect.
+   - A problem noticed outside the request, such as a typo or an outdated link on a page that was read, is handled as `noticed_problems` in `docs_assistant.yml` says. `open_issues`: open a follow-up issue for each one with `tools/open_followup_issue.py`, and link them in the pull request or reply. `mention`: list them in the pull request or reply. `fix`: fix them in the same pull request. `ignore`: leave them.
 6. **Check the draft.** Run `tools/run_checks.py` on the changed pages. It runs every check listed in `docs_assistant.yml` that's turned on and has a command, and lists the reviews to do. Fix what the checks find and run them again. Problems on lines the change didn't touch don't count against the draft. By default, the settings file starts with these checks:
    - `style`: Vale, with the Google developer docs rule set. Optional, needs Vale installed on your computer.
    - `links`: `tools/check_links.py`. Links between pages still work, and removed or moved pages have a redirect in the redirects file.
@@ -67,7 +68,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
    - `reader_walkthrough`: review the change with the `docs-reader-walkthrough` skill in `skills/docs-reader-walkthrough/`.
    - `quality_review`: review it against DoGBench's scoring points: accuracy, completeness, reader guidance, placement, and following the repo's conventions.
 7. **Open the pull request.** Run `tools/open_pr.py`. If any check still fails after fixing, it opens a draft pull request and lists what still fails. The description gives what was decided for each page and why, the check results, any follow-up issues, and, as a note, problems the checks found that were already in the pages before this change.
-8. **Reply.** Run `tools/reply_to_source.py` to reply where the request came from with the pull request link: a comment on the issue, or in a copy set up for them, a Jira comment or a Slack thread reply. For a manual run, the pull request is the reply.
+8. **Reply.** Run `tools/reply_to_source.py` to reply where the request came from with the pull request link: a comment on the issue, or in a copy set up for them, a Jira comment or a Slack thread reply. For a manual run, the pull request is the reply. If `close_issues_automatically` is on in `docs_assistant.yml`, the issue closes when its pull request is merged, or right after the reply when there's no pull request.
 
 ## Outputs
 
@@ -88,7 +89,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 | `check_requester.py` | Checks who opened the issue, and posts the reply if it doesn't run for them |
 | `fetch_request.py` | Reads the request and saves it as one request |
 | `find_pages.py` | Finds every page that mentions the request's subject |
-| `open_followup_issue.py` | Opens an issue for a page that already mixes kinds |
+| `open_followup_issue.py` | Opens a follow-up issue: for a page that already mixes kinds, or for a problem noticed outside the request |
 | `run_checks.py` | Runs the checks turned on in `docs_assistant.yml`, and separates new problems from ones already there |
 | `check_links.py` | Checks links, navigation and redirects |
 | `open_pr.py` | Creates a branch, commits and opens the pull request |

@@ -1,4 +1,5 @@
-"""Step 5: open a new issue for a page that already mixed kinds of docs.
+"""Open a follow-up issue: for a page that already mixed kinds of docs (step 5),
+or for a problem noticed outside the request when noticed_problems is open_issues.
 
 Usage: open_followup_issue.py --title "..." --body-file PATH
 Prints the new issue's link.

@@ -108,6 +108,10 @@ def create_issue(title, body):
     return api("POST", f"repos/{repo()}/issues", {"title": title, "body": body})
 
 
+def close_issue(number):
+    return api("PATCH", f"repos/{repo()}/issues/{number}", {"state": "closed"})
+
+
 def create_pull_request(head, base, title, body, draft=False):
     return api(
         "POST",
