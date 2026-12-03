@@ -59,7 +59,7 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 5. **Draft the changes.**
    - A new page is one kind (tutorial, how-to guide, reference or explanation, or a kind like troubleshooting or release notes). It takes its shape from the matching template and goes where pages of that kind live.
    - An updated page stays the same kind. If it already mixed kinds before the change, run `tools/open_followup_issue.py` to open a new issue for it, and link that issue in the pull request.
-   - A removed or moved page leaves a redirect.
+   - A removed or moved page leaves a redirect. Add it with `tools/add_redirect.py`, which writes it to the file named by `redirects_file` in `docs_assistant.yml`, in that file's format.
    - A problem noticed outside the request, such as a typo or a link to a missing page, on a page that was read, is handled as `noticed_problems` in `docs_assistant.yml` says. A problem means something broken or wrong for a reader. Something outdated that still works, such as an old address that redirects, doesn't qualify: mention it in the pull request or reply instead. `open_issues`: open a follow-up issue for each one with `tools/open_followup_issue.py`, and link them in the pull request or reply. `mention`: list them in the pull request or reply. `fix`: fix them in the same pull request. `ignore`: leave them.
 6. **Check the draft.** Run `tools/run_checks.py` on the changed pages. It runs every check listed in `docs_assistant.yml` that's turned on and has a command, and lists the reviews to do. Fix what the checks find and run them again. Problems on lines the change didn't touch don't count against the draft. By default, the settings file starts with these checks:
    - `style`: Vale, with the Google developer docs rule set. Optional, needs Vale installed on your computer.
@@ -94,7 +94,9 @@ Docs Assistant drafts the change and opens a pull request for you to review. For
 | `open_followup_issue.py` | Opens a follow-up issue: for a page that already mixes kinds, or for a problem noticed outside the request |
 | `run_checks.py` | Runs the checks turned on in `docs_assistant.yml`, and separates new problems from ones already there |
 | `check_links.py` | Checks links, navigation and redirects |
+| `add_redirect.py` | Adds a redirect for a removed or moved page, in the format of the redirects file |
 | `open_pr.py` | Creates a branch, commits and opens the pull request |
 | `reply_to_source.py` | Replies where the request came from with the pull request link |
 | `github_access.py` | Shared by the other tools: reaches GitHub through the GitHub CLI, or a GitHub token in `.env` |
 | `settings.py` | Shared by the other tools: reads `docs_assistant.yml` |
+| `redirects.py` | Shared by the other tools: reads and writes redirects in Vercel, Netlify, Mintlify or Docs Assistant's plain list |
