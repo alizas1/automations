@@ -4,10 +4,10 @@ docs_folder: demo-docs        # where the docs live
 docs_url_prefix: /docs/       # the start of the docs' web addresses, e.g. /docs/product-analytics/stickiness
 published_site_url: https://posthog.com   # links to other parts of this site are checked here; leave empty to skip them
 templates_folder: templates   # templates for new pages
-style_guide: templates/style-guide/template_style-guide.md
+style_guide: https://developers.google.com/style   # Google's developer documentation style guide
 redirects_file: demo-docs/redirects.yml   # old addresses of removed or moved pages, and where they point now
 
-only_run_for_owner: true      # GitHub issues from anyone else get the reply in step 1
+only_run_for_owner: true      # a GitHub issue from anyone else gets a reply pointing to the setup guide, and nothing runs
 close_issues_automatically: true   # close the issue when its pull request is merged, or right after the reply if there's no pull request
 noticed_problems: open_issues      # problems noticed outside the request: open_issues, mention, fix or ignore
 
@@ -20,7 +20,7 @@ checks:
     command: .venv/bin/python tools/check_links.py {files} {removed_files}
   doc_tests:
     run: true
-    command: doc-detective --config .doc-detective.json --input {files_with_commas}   # needs Doc Detective installed
+    command: doc-detective --no-auto-update --config .doc-detective.json --input {files_with_commas}   # needs Doc Detective installed
   reader_walkthrough:
     run: true
     skill: skills/docs-reader-walkthrough/SKILL.md
