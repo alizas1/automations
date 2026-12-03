@@ -2,7 +2,7 @@
 
 Each run starts from a real GitHub issue in this repo and goes through every step of the workflow to a real reply, and a pull request when one is needed. The five test issues cover the five outcomes Docs Assistant can decide on. Each issue ends with "This is a test request for Docs Assistant."
 
-So far, every run is on a computer: Claude Code follows `workflows/docs_assistant.md`. Runs in GitHub Actions will be added once that part is built.
+Runs 1 to 6 are on a computer: Claude Code follows `workflows/docs_assistant.md`. Runs 7 and 8 are in GitHub Actions.
 
 ## Run 1: nothing to change
 
@@ -58,3 +58,21 @@ So far, every run is on a computer: Claude Code follows `workflows/docs_assistan
 - **What happened:** the first try showed that neither check looked at links to other parts of PostHog's site, such as `/tutorials/...`. Docs Assistant would have added the link and passed. A new setting, `published_site_url`, now has the link check test those links against the live site. Docs Assistant then added a "Further reading" section to the retention page, following the funnels page. The link check failed with a 404 on the unpublished tutorial. The only fix would have been dropping the requested link, so it opened [draft pull request #14](https://github.com/alizas1/automations/pull/14) and replied on the issue.
 - **Result:** as expected. A person then marked the pull request ready and merged it, as a team would for a page going live soon. That closed the issue.
 - **Learned:** links to the rest of the site weren't being checked at all. That's fixed. GitHub allowed a real draft pull request in this private repo, so the fallback for accounts that don't allow one never ran. It's still untested.
+
+## Run 7: GitHub Actions, started by an issue
+
+- **Date:** 2026-12-03
+- **Issue:** [#17 Missing word on the retention page](https://github.com/alizas1/automations/issues/17)
+- **Expected:** update a page, with the run starting by itself when the issue was opened
+- **What happened:** the run started by itself. The first try drafted the fix and pushed it to a branch, but GitHub wouldn't let GitHub Actions open the pull request, because of a repo setting that's off by default. Docs Assistant replied on the issue with the change, the branch and how to fix it. After "Allow GitHub Actions to create and approve pull requests" was turned on, the rerun opened [pull request #19](https://github.com/alizas1/automations/pull/19) and replied on the issue. While reading the page, it also opened follow-up issue [#18](https://github.com/alizas1/automations/issues/18) for the link to the unpublished tutorial from run 6.
+- **Result:** as expected once the setting was on. The pull request was merged, which closed the issue. Issue #18 was closed with a comment that the link is kept on purpose.
+- **Learned:** GitHub Actions needs that repo setting to open pull requests, so the setup guide has to say so. When it couldn't open one, Docs Assistant lost nothing and explained what to do.
+
+## Run 8: GitHub Actions, started by hand
+
+- **Date:** 2026-12-03
+- **Request, typed on the Actions tab:** "On the stickiness page, the link to retention uses an old address, /docs/user-guides/retention. Point it to /docs/product-analytics/retention."
+- **Expected:** update a page, with the pull request as the reply
+- **What happened:** Docs Assistant changed the link, checked that no other page used the old address, and opened [pull request #20](https://github.com/alizas1/automations/pull/20). All checks passed.
+- **Result:** as expected. The pull request was merged.
+- **Learned:** it skipped the two reviews because the change was small, and mentioned other old addresses instead of opening issues for them. The workflow now says to run both reviews on every change, and that something outdated that still works gets a mention, not an issue.
