@@ -18,8 +18,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import yaml
-
+import redirects as redirects_file
 import settings as settings_file
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -36,10 +35,9 @@ def url_prefix(settings):
 
 def load_redirects(settings):
     path = settings.get("redirects_file")
-    if not path or not (REPO_ROOT / path).exists():
+    if not path:
         return {}
-    data = yaml.safe_load((REPO_ROOT / path).read_text()) or []
-    return {item["from"].rstrip("/"): item["to"] for item in data}
+    return redirects_file.read(REPO_ROOT / path)
 
 
 def page_for(target, docs, prefix):

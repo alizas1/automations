@@ -15,6 +15,7 @@ import check_requester  # noqa: E402
 import fetch_request  # noqa: E402
 import find_pages  # noqa: E402
 import open_pr  # noqa: E402
+import redirects  # noqa: E402
 import run_checks  # noqa: E402
 
 
@@ -97,6 +98,43 @@ class Pages(unittest.TestCase):
         (self.root / "redirects.yml").write_text("- from: /docs/area/two\n  to: /docs/area/one\n")
         settings = dict(self.settings, redirects_file="redirects.yml")
         self.assertEqual(check_links.check(["docs/area/two.md"], settings), [])
+
+
+class Redirects(unittest.TestCase):
+    def check_round_trip(self, name, starting_text=""):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / name
+            if starting_text:
+                path.write_text(starting_text)
+            redirects.add(path, "/docs/old", "/docs/new")
+            redirects.add(path, "/docs/older", "/docs/newer")
+            found = redirects.read(path)
+            self.assertEqual(found["/docs/old"], "/docs/new")
+            self.assertEqual(found["/docs/older"], "/docs/newer")
+            return path.read_text()
+
+    def test_format_comes_from_file_name(self):
+        self.assertEqual(redirects.file_format("site/vercel.json"), "vercel")
+        self.assertEqual(redirects.file_format("_redirects"), "netlify")
+        self.assertEqual(redirects.file_format("docs.json"), "mintlify")
+        self.assertEqual(redirects.file_format("demo-docs/redirects.yml"), "plain")
+
+    def test_vercel_keeps_other_settings(self):
+        text = self.check_round_trip("vercel.json", '{"cleanUrls": true}')
+        self.assertIn('"cleanUrls": true', text)
+        self.assertIn('"permanent": true', text)
+
+    def test_netlify(self):
+        text = self.check_round_trip("_redirects", "# existing\n/a /b 301")
+        self.assertIn("/docs/old /docs/new 301", text)
+        self.assertIn("/a /b 301", text)
+
+    def test_mintlify(self):
+        self.check_round_trip("docs.json", '{"name": "Docs"}')
+
+    def test_plain_list_starting_empty(self):
+        text = self.check_round_trip("redirects.yml", "# comment\n[]\n")
+        self.assertTrue(text.startswith("# comment"))
 
 
 class RunChecks(unittest.TestCase):
