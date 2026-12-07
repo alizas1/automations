@@ -61,6 +61,7 @@ The defaults are the values a fresh copy of this repo starts with. Several are s
 | Setting | What it does | Default |
 |---|---|---|
 | `docs_folder` | The folder that holds the docs pages. | `demo-docs` |
+| `exclude_folders` | Folders inside the docs folder that aren't docs, such as templates or Docs Assistant's own folders when the docs are at the top of the repo. Docs Assistant doesn't search their pages or check their links. Folders whose names start with a dot, such as `.venv`, are always left out. | None |
 | `docs_url_prefix` | Where the docs start in their web addresses. The link check uses it to match a link to the page it points to. | `/docs/` |
 | `published_site_url` | The site the docs are published on. Links to other parts of the site are checked there. Leave it empty to skip them. | `https://posthog.com` |
 | `templates_folder` | The folder of templates for new pages. | `templates`, The Good Docs Project's templates |

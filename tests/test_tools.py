@@ -69,6 +69,15 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertTrue(results[0]["page"].endswith("one.mdx"))
 
+    def test_excluded_and_dot_folders_left_out(self):
+        for folder in ("templates", ".venv/lib", "area/drafts"):
+            (self.docs / folder).mkdir(parents=True)
+            (self.docs / folder / "page.md").write_text("Cohorts in a non-docs file.\n[gone](./gone.md)\n")
+        results = find_pages.search(self.docs, ["cohorts"], ["templates", "area/drafts"])
+        self.assertEqual([r["page"] for r in results], ["docs/area/one.mdx"])
+        settings = dict(self.settings, exclude_folders=["templates"])
+        self.assertEqual(check_links.check(["docs/templates/page.md", "docs/.venv/lib/page.md"], settings), [])
+
     def test_broken_link_found_and_outside_links_skipped(self):
         problems = check_links.check(["docs/area/one.mdx"], self.settings)
         self.assertEqual(len(problems), 1)
@@ -92,6 +101,22 @@ class Pages(unittest.TestCase):
         settings = dict(self.settings, published_site_url="https://example.org")
         problems = check_links.check(["docs/area/one.mdx"], settings, fetch=lambda url: None)
         self.assertEqual(len(problems), 1)
+
+    def test_file_path_and_heading_links(self):
+        (self.docs / "area" / "three.md").write_text(
+            "## Step 1: Set up\n```\n# not a heading\n```\n[ok](./two.md) [ok](two) [ok](#step-1-set-up)\n"
+            "[gone](./gone.md) [bad](#not-a-heading) [bad](./two.md#nowhere) [web](https://example.org/x)\n")
+        problems = check_links.check(["docs/area/three.md"], self.settings)
+        self.assertEqual(len(problems), 3)
+        self.assertIn("./gone.md, which doesn't exist", problems[0])
+        self.assertIn("#not-a-heading", problems[1])
+        self.assertIn("two.md has no heading or anchor #nowhere", problems[2])
+
+    def test_removed_page_still_linked_by_file_path(self):
+        (self.docs / "area" / "three.md").write_text("[two](./two.md)\n")
+        (self.docs / "area" / "two.md").unlink()
+        problems = check_links.check(["docs/area/two.md"], self.settings)
+        self.assertTrue(any("three.md:1: links to ./two.md, which was removed" in p for p in problems))
 
     def test_redirect_covers_removed_page(self):
         (self.docs / "area" / "two.md").unlink()

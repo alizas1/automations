@@ -1,7 +1,8 @@
 """Step 3: list every docs page that mentions the request's subject.
 
 Searches every .md and .mdx file in the docs folder for each term, ignoring
-case. Pages are listed with the most matches first. The agent still reads each
+case. Folders listed in exclude_folders, and folders whose names start with a
+dot, are left out. Pages are listed with the most matches first. The agent still reads each
 page in full; this only makes sure no page is missed.
 
 Usage: find_pages.py "term one" "term two" ...
@@ -19,12 +20,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 MAX_LINES_PER_PAGE = 10
 
 
-def search(folder, terms):
+def search(folder, terms, exclude_folders=()):
     terms = [t.lower() for t in terms if t.strip()]
     results = []
-    for page in sorted(folder.rglob("*")):
-        if page.suffix not in {".md", ".mdx"} or not page.is_file():
-            continue
+    for page in settings_file.doc_pages(folder, exclude_folders):
         lines = []
         count = 0
         for number, line in enumerate(page.read_text(errors="replace").splitlines(), 1):
@@ -45,7 +44,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     settings = settings_file.load()
-    print(json.dumps(search(settings_file.docs_folder(settings), args.terms), indent=2))
+    print(json.dumps(search(settings_file.docs_folder(settings), args.terms, settings.get("exclude_folders", [])), indent=2))
     return 0
 
 

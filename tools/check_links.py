@@ -1,11 +1,15 @@
 """Step 6 check: links and navigation still work, and redirects are in place.
 
 For each changed page that exists, checks that every link to another page in
-the docs folder points to a page that exists (or has a redirect). Links to
-other parts of the site, such as /tutorials/..., are checked against the live
-site at published_site_url, if it's set. For each page
-that was removed or moved, checks that no page still links to it without a
-redirect. Links to web addresses are left to the doc_tests check.
+the docs folder points to a page that exists (or has a redirect), whether the
+link is a site address (/docs/...) or a file path (./setup.md, ../guides/).
+A link to a heading (#step-2, ./setup.md#step-2) must match a heading or
+anchor on that page. Links to other parts of the site, such as /tutorials/...,
+are checked against the live site at published_site_url, if it's set. For each
+page that was removed or moved, checks that no page still links to it without a
+redirect. Links to web addresses are left to the doc_tests check. Pages in
+folders listed in exclude_folders, or in folders whose names start with a dot,
+aren't checked.
 
 Usage: check_links.py PATH [PATH ...]
 Prints one problem per line as  path:line: message  and exits 1 if any.
@@ -14,6 +18,7 @@ Prints one problem per line as  path:line: message  and exits 1 if any.
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -26,6 +31,12 @@ PAGE_SUFFIXES = (".mdx", ".md")
 
 # Markdown links [text](target) and JSX/HTML href="target" / to="target"
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|\b(?:href|to)=[\"']([^\"']+)[\"']")
+# A link with a scheme (https:, mailto:) or to another host (//example.com)
+WEB_ADDRESS = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
+HEADING = re.compile(r"^#{1,6}\s+(.*?)(?:\s+#+)?\s*$")
+CUSTOM_ID = re.compile(r"\s*\{#([^}\s]+)\}$")
+HTML_ID = re.compile(r"\b(?:id|name)=[\"']([^\"']+)[\"']")
+FENCE = re.compile(r"^\s*(```|~~~)")
 
 
 def url_prefix(settings):
@@ -54,6 +65,67 @@ def page_for(target, docs, prefix):
         if candidate.exists():
             return candidate
     return candidates[0]
+
+
+def slug(text):
+    """A heading's anchor, the way GitHub makes it: Step 2: Start -> step-2-start."""
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"[^\w\- ]", "", text.strip().lower())
+    return text.replace(" ", "-")
+
+
+def anchors_in(page):
+    """Every anchor a link can point to on a page: its headings and any id="..."."""
+    found, counts, in_fence = set(), {}, False
+    for line in page.read_text(errors="replace").splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        found.update(HTML_ID.findall(line))
+        heading = HEADING.match(line)
+        if not heading:
+            continue
+        text = heading.group(1)
+        custom = CUSTOM_ID.search(text)
+        if custom:
+            found.add(custom.group(1))
+            text = text[:custom.start()]
+        base = slug(text)
+        n = counts.get(base, 0)
+        counts[base] = n + 1
+        found.add(base if n == 0 else f"{base}-{n}")
+    return found
+
+
+def file_for(target, page):
+    """The file a relative link (./setup.md, ../guides/) points to, found or not."""
+    path = urllib.parse.unquote(target.split("#", 1)[0].split("?", 1)[0])
+    if not path:
+        return page
+    linked = (page.parent / path).resolve()
+    if linked.is_file():
+        return linked
+    if linked.is_dir():
+        for name in ("index", "README"):
+            for suffix in PAGE_SUFFIXES:
+                if (linked / (name + suffix)).exists():
+                    return linked / (name + suffix)
+        return linked
+    for suffix in PAGE_SUFFIXES:
+        if linked.with_name(linked.name + suffix).exists():
+            return linked.with_name(linked.name + suffix)
+    return linked
+
+
+def missing_anchor(target, linked):
+    """The anchor in target, if linked is a page that has no such heading or id."""
+    anchor = urllib.parse.unquote(target.split("#", 1)[1]) if "#" in target else ""
+    if not anchor or linked.suffix not in PAGE_SUFFIXES or not linked.is_file():
+        return None
+    return None if anchor in anchors_in(linked) else anchor
 
 
 def live_status(url):
@@ -91,6 +163,7 @@ def links_in(page):
 
 def check(paths, settings, fetch=live_status):
     docs = settings_file.docs_folder(settings).resolve()
+    exclude = settings.get("exclude_folders", [])
     site = settings.get("published_site_url") or ""
     outside = []  # (page, line, target) for links to other parts of the site
     prefix = url_prefix(settings)
@@ -101,33 +174,48 @@ def check(paths, settings, fetch=live_status):
         page = (REPO_ROOT / raw).resolve()
         if page.suffix not in PAGE_SUFFIXES or docs not in page.parents:
             continue
+        if settings_file.is_excluded(page, docs, exclude):
+            continue
         rel = page.relative_to(REPO_ROOT)
         if page.exists():
             for number, target in links_in(page):
-                if not target.startswith("/"):
+                if WEB_ADDRESS.match(target):
                     continue
-                linked = page_for(target, docs, prefix)
-                if linked is None:
-                    if site and not target.startswith("//"):
-                        outside.append((rel, number, target))
+                if target.startswith("/"):
+                    linked = page_for(target, docs, prefix)
+                    if linked is None:
+                        if site:
+                            outside.append((rel, number, target))
+                        continue
+                    address = target.split("#")[0].rstrip("/")
+                else:
+                    linked = file_for(target, page)
+                    address = address_for(linked, docs, prefix) if docs in linked.parents else None
+                if not linked.exists():
+                    if address not in redirects:
+                        problems.append(f"{rel}:{number}: links to {target}, which doesn't exist and has no redirect")
                     continue
-                if linked.exists():
-                    continue
-                if target.split("#")[0].rstrip("/") in redirects:
-                    continue
-                problems.append(f"{rel}:{number}: links to {target}, which doesn't exist and has no redirect")
+                anchor = missing_anchor(target, linked)
+                if anchor:
+                    where = "this page" if linked == page else linked.relative_to(REPO_ROOT)
+                    problems.append(f"{rel}:{number}: links to {target}, but {where} has no heading or anchor #{anchor}")
         else:
             address = address_for(page, docs, prefix)
             if address in redirects:
                 continue
             problems.append(f"{rel}:1: was removed or moved, but has no redirect from {address}")
-            for other in docs.rglob("*"):
-                if other.suffix not in PAGE_SUFFIXES or not other.is_file():
-                    continue
+            for other in settings_file.doc_pages(docs, exclude, PAGE_SUFFIXES):
                 for number, target in links_in(other):
-                    if target.split("#")[0].split("?")[0].rstrip("/") == address:
+                    if WEB_ADDRESS.match(target) or target.startswith("#"):
+                        continue
+                    if target.startswith("/"):
+                        points_here = target.split("#")[0].split("?")[0].rstrip("/") == address
+                    else:
+                        linked = file_for(target, other)
+                        points_here = linked in (page, page.with_suffix(""))
+                    if points_here:
                         problems.append(
-                            f"{other.relative_to(REPO_ROOT)}:{number}: links to {address}, "
+                            f"{other.relative_to(REPO_ROOT)}:{number}: links to {target}, "
                             f"which was removed or moved and has no redirect"
                         )
     if outside:
