@@ -1,6 +1,7 @@
 # Docs Assistant settings. The guided setup fills these in; you can also edit them by hand.
 
 docs_folder: demo-docs        # where the docs live
+exclude_folders: []           # folders inside docs_folder that aren't docs, such as templates; folders starting with a dot are always left out
 docs_url_prefix: /docs/       # the start of the docs' web addresses, e.g. /docs/product-analytics/stickiness
 published_site_url: https://posthog.com   # links to other parts of this site are checked here; leave empty to skip them
 templates_folder: templates   # templates for new pages
